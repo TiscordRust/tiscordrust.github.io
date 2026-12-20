@@ -46,11 +46,14 @@ function host(){
 
 function recommend(){
   const [many,split,global] = Array.from(new FormData($('#finder')).values(),Number)
-  const next = many && global?'voice':'install'
+  const deploy = org+'/deploy/blob/main/'+t('README.fa.md','README.md')
+  const setup = split
+    ? t('روی میزبان اصلی Core را بدون وب محلی نصب کن. سپس روی میزبان وب، Web را انتخاب کن و آدرس API را بده. برای این روش دو میزبان لازم داری.','Install Core without local web on the primary host. Choose Web on a second host and enter the API address.')
+    : t('با EZ Mode وب، سرور، دیتابیس و LiveKit را روی یک ماشین نصب کن.','Choose EZ Mode for the web app, API, database and LiveKit on one machine.')
   $('#answer').innerHTML = `<h2>${t('پیشنهاد برای شروع','Recommended starting point')}</h2>
-  ${split?`<p>${t('میزبانی مستقل وب در برنامهٔ توسعه است. نصاب فعلی وب را روی سرور اصلی راه می‌اندازد.','Independent web hosting is planned. The current installer serves the web app on the main host.')}</p>`:''}
-  <p>${global ? (many?t('اول سرور اصلی را نصب کن. سپس برای هر منطقهٔ اضافه، یک میزبان صوتی به آن وصل کن.','Install the main server first. Add one media host per additional region.'):t('با یک ماشین از صدای محلی شروع کن. برای کشور دوم یک ماشین دیگر لازم داری.','Start with local voice. A second country needs another machine.')):t('حالت Standalone وب، سرور، دیتابیس و صدا را روی یک ماشین اجرا می‌کند.','Standalone runs the web app, API, database and voice on one machine.')}</p>
-  <div class="actions">${cta('install',docs.install.title)}${global?link('voice',docs.voice.title,next==='voice'?'btn':''):''}</div>`
+  <p>${setup}</p>
+  ${global?`<p>${many?t('برای هر منطقهٔ اضافه، حالت Voice را روی میزبان آن منطقه نصب کن و به سرور اصلی وصل کن.','Install Voice on each additional regional host and connect it to Core.'):t('برای منطقهٔ دوم یک میزبان دیگر لازم داری.','A second region requires another host.')}</p>`:''}
+  <div class="actions"><a class="btn primary" href="${deploy}">${t('راهنمای نصب','Installation guide')} ↗</a>${global?`<a class="btn" href="${org}/livekit">${t('نصب LiveKit','Install LiveKit')} ↗</a>`:''}</div>`
 }
 
 function guide(){
