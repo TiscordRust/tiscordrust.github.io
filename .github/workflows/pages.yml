@@ -1,0 +1,48 @@
+name: Pages
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '25 6 * * *'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: TiscordRust/docs
+          ref: main
+          path: content
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check public/app.js && node build.mjs content
+      - name: Check release and guide links
+        run: |
+          curl -fsSL --retry 2 https://github.com/TiscordRust/client/releases/latest -o /dev/null
+          curl -fsSL --retry 2 https://github.com/TiscordRust/docs/blob/main/NODE_ARCHITECTURE.md -o /dev/null
+          curl -fsSL --retry 2 https://raw.githubusercontent.com/TiscordRust/server/main/install.sh -o /dev/null
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deploy
