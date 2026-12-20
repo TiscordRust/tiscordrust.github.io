@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s)
 const org = 'https://github.com/TiscordRust'
 const release = org+'/client/releases/latest'
-const architecture = org+'/docs/blob/main/NODE_ARCHITECTURE.md'
+const source = org+'/docs/blob/main/site/'
 const escapeText = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const icons = {
   search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
@@ -31,6 +31,12 @@ function home(){
   </section>
   <section class="preview">
   <img src="workspace.png" alt="${t('محیط چت و کانال‌های تیسکورد','Tiscord chat and voice channels')}"></section>
+  <section class="paths"><h2>${t('کدام نصب مناسب توست؟','Where will you host Tiscord?')}</h2>
+  <nav>${[
+    ['install','01',t('یک ماشین','One machine'),t('وب، چت و تماس با یک فرمان','Start chat, web and calls with one command.')],
+    ['split','02',t('وب مستقل','Separate web'),t('وب روی دامنهٔ جدا، با همان حساب‌ها','Serve the app on its own domain and keep one database.')],
+    ['voice','03',t('چند کشور','Multiple regions'),t('انتخاب مقصد تماس برای هر کانال','Choose where each channel sends audio and video.')]
+  ].map(([id,n,title,desc])=>link(id,`<bdi>${n} ${icon('arrow')}</bdi><strong>${title}</strong><span>${desc}</span>`)).join('')}</nav></section>
   <section class="library"><h2>${t('راهنماها','Guides')}</h2><nav>${guideLinks()}</nav></section>`
 }
 
@@ -38,7 +44,7 @@ function host(){
   const questions = [
     [t('چند ماشین داری؟','How many machines?'),t('یکی','One'),t('دو یا بیشتر','Two or more')],
     [t('وب کجا اجرا شود؟','Where should the web app run?'),t('کنار سرور اصلی','On the main server'),t('روی میزبان جدا','Separate host')],
-    [t('در چند کشور سرور صوتی می‌خواهی؟','Voice servers in how many countries?'),t('یک کشور','One country'),t('چند کشور','Several countries')]
+    [t('در چند کشور نود مدیا می‌خواهی؟','Media nodes in how many countries?'),t('یک کشور','One country'),t('چند کشور','Several countries')]
   ]
   return `<h1>${t('انتخاب روش نصب','Plan your setup')}</h1><form id="finder">${questions.map(([q,...answers],i)=>
     `<fieldset><legend>${q}</legend>${answers.map((a,j)=>`<label><input type="radio" name="q${i}" value="${j}" ${j?'':'checked'}>${a}</label>`).join('')}</fieldset>`).join('')}</form><section id="answer" aria-live="polite"></section>`
@@ -46,26 +52,39 @@ function host(){
 
 function recommend(){
   const [many,split,global] = Array.from(new FormData($('#finder')).values(),Number)
-  const deploy = org+'/deploy/blob/main/'+t('README.fa.md','README.md')
-  const setup = split
-    ? t('روی میزبان اصلی Core را بدون وب محلی نصب کن. سپس روی میزبان وب، Web را انتخاب کن و آدرس API را بده. برای این روش دو میزبان لازم داری.','Install Core without local web on the primary host. Choose Web on a second host and enter the API address.')
-    : t('با EZ Mode وب، سرور، دیتابیس و LiveKit را روی یک ماشین نصب کن.','Choose EZ Mode for the web app, API, database and LiveKit on one machine.')
-  $('#answer').innerHTML = `<h2>${t('پیشنهاد برای شروع','Recommended starting point')}</h2>
-  <p>${setup}</p>
-  ${global?`<p>${many?t('برای هر منطقهٔ اضافه، حالت Voice را روی میزبان آن منطقه نصب کن و به سرور اصلی وصل کن.','Install Voice on each additional regional host and connect it to Core.'):t('برای منطقهٔ دوم یک میزبان دیگر لازم داری.','A second region requires another host.')}</p>`:''}
-  <div class="actions"><a class="btn primary" href="${deploy}">${t('راهنمای نصب','Installation guide')} ↗</a>${global?`<a class="btn" href="${org}/livekit">${t('نصب LiveKit','Install LiveKit')} ↗</a>`:''}</div>`
+  const target=split?'split':'install'
+  const setup=split
+    ? t('ابتدا Core را با وب محلی خاموش نصب کن. سپس روی میزبان دوم Web را انتخاب کن.','Install Core with local web disabled, then choose Web on a second machine.')
+    : t('با EZ Mode وب، سرور اصلی و مدیا را روی یک ماشین اجرا کن.','Choose EZ Mode to run web, Core and media on one machine.')
+  const extra=global?t('برای هر کشور اضافه یک نود مدیا ثبت کن و کانال را به آن وصل کن.','Register a media node for each additional country and assign channels to it.'):''
+  const warning=!many&&(global||split)?t('با یک ماشین از نصب آسان شروع کن. برای این ترکیب به میزبان اضافی نیاز داری.','Start with EZ Mode on one machine. This layout requires additional hosts.'):''
+  $('#answer').innerHTML = `<h2>${t('مسیر نصب','Installation path')}</h2>
+  <div class="topology" dir="ltr"><b>${split?'Web → Core':'EZ Mode'}</b><span>+</span><b>${global?'LiveKit × 2+':'LiveKit'}</b></div>
+  ${warning?'<p class="warning">'+warning+'</p>':''}
+  <p>${setup} ${extra}</p><div class="actions">${cta(target,docs[target].title)}${global?link('voice',docs.voice.title,'btn'):''}</div>`
+}
+
+function illustration(i){
+  const shot={
+    join:{1:['workspace',t('کانال‌های گفتگو و تماس','Text and voice channels')],2:['settings-voice-audio',t('انتخاب ورودی و خروجی صدا','Voice input and output settings')]},
+    install:{3:['superadmin-overview',t('نمای کلی پنل مالک','Owner dashboard')]},
+    music:{2:['music-console',t('اتصال موفق ربات آزمایشی به یک انجمن','Test bot connected to one community')]},
+    voice:{2:['media-region',t('مثال فرانکفورت با کلیدهای خالی','Frankfurt example with credentials omitted')],3:['channel-routing',t('کانال Lobby فقط در فرانکفورت','Lobby pinned to Frankfurt')]}
+  }[page]?.[i]
+  if(!shot)return ''
+  const [name,label]=shot
+  return `<figure><a href="${name}.png" target="_blank" rel="noopener"><img src="${name}.png" alt="${label}" loading="lazy"></a><figcaption>${label} ↗</figcaption></figure>`
 }
 
 function guide(){
   const g=docs[page]
   return `<h1>${escapeText(g.title)}</h1>
-    <p class="meta">${t('مرجع راهنما','Reference')} · <bdi>${page==='join'?'Client v0.4.14':'Server v0.4.16'}</bdi> · ${t('آزمون کامل روی VPS در انتظار اجرا','Fresh VPS test pending')}</p>
+    <p class="meta"><a href="${source}${page}.${lang}.md">${t('مرور در گیت‌هاب','Read on GitHub')} ↗</a> · ${g.steps.length} ${t('مرحله','steps')}</p>
     <div class="map" dir="ltr">${escapeText(g.map)}</div>
     ${page==='join'?`<a class="btn primary" href="${release}">${icon('download')}${t('دانلود برای','Download for')} Windows · macOS · Linux</a>`:''}
     ${g.steps.map(({heading,body,code},i)=>`<section><h2><span>${i+1}</span>${escapeText(heading)}</h2>
-      <p>${escapeText(body)}</p>${code?`<div class="command"><button>${icon('copy')}${t('کپی','Copy')}</button><pre dir="ltr"><code>${escapeText(code)}</code></pre></div>`:''}</section>`).join('')}
-    ${page==='voice'?`<a href="${architecture}#backend-registry">Backend registry ↗</a> · <a href="${architecture}#room-policy">Room policy ↗</a>`:''}
-    <hr>${cta(page==='install'?'care':'host',page==='install'?docs.care.title:t('انتخاب روش نصب','Plan your setup'))}`
+      <p>${escapeText(body)}</p>${code?`<div class="command"><button>${icon('copy')}${t('کپی','Copy')}</button><pre dir="ltr"><code>${escapeText(code)}</code></pre></div>`:''}${illustration(i)}</section>`).join('')}
+    <hr><div class="actions">${({join:['host'],install:['voice','care'],voice:['care','join'],split:['voice','care'],care:['host'],music:['join']})[page].map(id=>link(id,docs[id]?.title||t('انتخاب روش نصب','Plan your setup'),'btn')).join('')}</div>`
 }
 
 function render(){

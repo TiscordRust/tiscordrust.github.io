@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 
 const source = process.argv[2] || '../docs'
 const data = {en:{}, fa:{}}
-for (const id of ['join','install','voice','care']) {
+for (const id of ['join','install','split','voice','care','music']) {
   for (const lang of Object.keys(data)) {
     const file = join(source,'site',id+'.'+lang+'.md')
     const [head,...sections] = read(file,'utf8').trim().replaceAll('\r','').split('\n\n## ')
@@ -25,5 +25,8 @@ for (const file of ['index.html','app.js','style.css','server.svg','logo.png','i
   copyFileSync(join('public',file),join('_site',file))
 }
 copyFileSync(join(source,'screenshots/dark-workspace.png'),'_site/workspace.png')
+for(const image of ['music-console','media-region','channel-routing','settings-voice-audio','superadmin-overview']){
+  copyFileSync(join(source,'screenshots',image+'.png'),join('_site',image+'.png'))
+}
 write('_site/guides.js','const guides = '+JSON.stringify(data)+';\n')
-console.log('Validated eight guides')
+console.log('Validated twelve guides')
