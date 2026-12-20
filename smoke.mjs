@@ -23,13 +23,18 @@ try{
   for(const lang of ['fa','en']){
     for(const width of [390,1280]){
       await page.setViewportSize({width,height:850})
-      for(const path of ['home','join','host','install','split','voice','music','care']){
+      for(const path of ['home','join','host','install','split','external','voice','move','music','care']){
         await page.goto(base+'/#/'+lang+'/'+path)
         await page.waitForFunction(path=>document.querySelector(path==='home'?'.hero':path==='host'?'#finder':'article h1') && location.hash.endsWith(path),path)
         await page.evaluate(()=>document.fonts.ready)
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),lang+width+path)
         if(path==='home')await page.screenshot({path:'node_modules/'+lang+width+'.png'})
         if(lang==='en' && width===1280 && path==='home') await page.screenshot({path:'node_modules/overview.png',clip:{x:0,y:0,width:1280,height:740}})
+        if (!['home','host'].includes(path)) {
+          await page.locator('.tested summary').click()
+          assert.equal(await page.locator('.versions a').count(),4)
+          assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+        }
         if (path==='voice') assert.equal(await page.locator('figure').count(),2)
         for(const img of await page.locator('main img').all()){
           await img.scrollIntoViewIfNeeded()
@@ -39,7 +44,7 @@ try{
           for(let n=0;n<8;n++){
             for(let i=0;i<3;i++)await page.check('input[name=q'+i+'][value="'+((n>>i)&1)+'"]')
             assert.equal(await page.locator('#answer a').count(),n&4?2:1)
-            assert.equal(await page.locator('#answer a').first().getAttribute('href'),'#/'+lang+'/'+(n&2?'split':'install'))
+            assert.equal(await page.locator('#answer a').first().getAttribute('href'),'#/'+lang+'/'+(n&2?'split':n&1?'external':'install'))
           }
         }
         if(path==='install'){

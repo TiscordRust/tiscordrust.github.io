@@ -4,7 +4,7 @@
 
 ![Tiscord homepage with download and hosting paths](https://raw.githubusercontent.com/TiscordRust/docs/main/screenshots/website.png)
 
-The site helps visitors join a server, compare installations and follow six guides in English or Persian. Screenshots are copied from the docs repository at build time.
+The site helps visitors join a server, compare installations and follow eight guides in English or Persian. Screenshots are copied from the docs repository at build time.
 
 ## Run locally
 

@@ -95,6 +95,11 @@ dialog button{font-size:28px;padding:0 8px}
 }
 
 
+.tested{padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:#fafaff}
+.tested summary{cursor:pointer;font-weight:700}
+.tested p{font-size:.92em}
+.versions{display:flex;flex-wrap:wrap;gap:8px}
+.versions a{font:13px monospace;background:#eeeaff;border-radius:8px;padding:8px 10px}
 .paths{padding-top:72px}
 .paths nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:24px}
 .paths a{display:grid;align-content:start;justify-content:stretch;gap:12px;padding:26px;background:#f4f3ff;border:1px solid var(--line);border-radius:20px}

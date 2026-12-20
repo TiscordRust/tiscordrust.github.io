@@ -52,14 +52,15 @@ function host(){
 
 function recommend(){
   const [many,split,global] = Array.from(new FormData($('#finder')).values(),Number)
-  const target=split?'split':'install'
+  const target=split?'split':many?'external':'install'
   const setup=split
     ? t('ابتدا Core را با وب محلی خاموش نصب کن. سپس روی میزبان دوم Web را انتخاب کن.','Install Core with local web disabled, then choose Web on a second machine.')
+    : many ? t('وب و Core را روی ماشین اول و LiveKit را روی ماشین دوم نصب کن.','Run web and Core on the first machine, then install LiveKit on the second.')
     : t('با EZ Mode وب، سرور اصلی و مدیا را روی یک ماشین اجرا کن.','Choose EZ Mode to run web, Core and media on one machine.')
   const extra=global?t('برای هر کشور اضافه یک نود مدیا ثبت کن و کانال را به آن وصل کن.','Register a media node for each additional country and assign channels to it.'):''
   const warning=!many&&(global||split)?t('با یک ماشین از نصب آسان شروع کن. برای این ترکیب به میزبان اضافی نیاز داری.','Start with EZ Mode on one machine. This layout requires additional hosts.'):''
   $('#answer').innerHTML = `<h2>${t('مسیر نصب','Installation path')}</h2>
-  <div class="topology" dir="ltr"><b>${split?'Web → Core':'EZ Mode'}</b><span>+</span><b>${global?'LiveKit × 2+':'LiveKit'}</b></div>
+  <div class="topology" dir="ltr"><b>${split?'Web → Core':many?'Web + Core':'EZ Mode'}</b><span>+</span><b>${global?'LiveKit × 2+':'LiveKit'}</b></div>
   ${warning?'<p class="warning">'+warning+'</p>':''}
   <p>${setup} ${extra}</p><div class="actions">${cta(target,docs[target].title)}${global?link('voice',docs.voice.title,'btn'):''}</div>`
 }
@@ -69,6 +70,7 @@ function illustration(i){
     join:{1:['workspace',t('کانال‌های گفتگو و تماس','Text and voice channels')],2:['settings-voice-audio',t('انتخاب ورودی و خروجی صدا','Voice input and output settings')]},
     install:{3:['superadmin-overview',t('نمای کلی پنل مالک','Owner dashboard')]},
     music:{2:['music-console',t('اتصال موفق ربات آزمایشی به یک انجمن','Test bot connected to one community')]},
+    move:{1:['channel-routing',t('اختصاص یک کانال آزمایشی','A trial channel assignment')]},
     voice:{2:['media-region',t('مثال فرانکفورت با کلیدهای خالی','Frankfurt example with credentials omitted')],3:['channel-routing',t('کانال Lobby فقط در فرانکفورت','Lobby pinned to Frankfurt')]}
   }[page]?.[i]
   if(!shot)return ''
@@ -84,7 +86,12 @@ function guide(){
     ${page==='join'?`<a class="btn primary" href="${release}">${icon('download')}${t('دانلود برای','Download for')} Windows · macOS · Linux</a>`:''}
     ${g.steps.map(({heading,body,code},i)=>`<section><h2><span>${i+1}</span>${escapeText(heading)}</h2>
       <p>${escapeText(body)}</p>${code?`<div class="command"><button>${icon('copy')}${t('کپی','Copy')}</button><pre dir="ltr"><code>${escapeText(code)}</code></pre></div>`:''}${illustration(i)}</section>`).join('')}
-    <hr><div class="actions">${({join:['host'],install:['voice','care'],voice:['care','join'],split:['voice','care'],care:['host'],music:['join']})[page].map(id=>link(id,docs[id]?.title||t('انتخاب روش نصب','Plan your setup'),'btn')).join('')}</div>`
+    <details class="tested"><summary>${t('نسخه‌ها و دامنهٔ آزمایش','Versions and verification')}</summary>
+    <p>${t('نسخه‌های مبنا برای این راهنما','Guide baseline')}</p>
+    <div class="versions" dir="ltr">${[['client','fb75ea552d4e19ef8c24afb24ffe46d4d31f8fe9'],['server','b6b49662245a2602de116270da4dcf6e971cc628'],['media-node','cb003c4493b6e2c10c925a7a90ec9f6e83d8535a'],['deploy','fbe0c7c9ffc4c2675ea32bf82f6ed0911a0fe2f0']].map(([repo,sha])=>`<a href="${org}/${repo}/commit/${sha}">${repo} · ${sha.slice(0,7)}</a>`).join('')}</div>
+    <p>${t('شش ترکیب نصب با Compose و نصب آسان در Docker بررسی شدند. تماس و قطع یک نود با دو LiveKit محلی و چهار مرورگر آزمایش شد. نصب تازه روی VPS عمومی و تماس بین دو کشور هنوز تأیید نشده است.','Six Compose layouts and an EZ Docker stack were checked. Four browser sessions tested calls and loss of one of two local LiveKit nodes. A fresh public VPS and cross-country calls remain unverified.')}</p>
+    <a href="${org}/deploy/actions/runs/50655180731">${t('گزارش تست نصب','Deployment test report')} ↗</a></details>
+    <hr><div class="actions">${({join:['host'],install:['voice','care'],voice:['move','join'],split:['external','voice'],external:['voice','care'],move:['split','care'],care:['host'],music:['join']})[page].map(id=>link(id,docs[id]?.title||t('انتخاب روش نصب','Plan your setup'),'btn')).join('')}</div>`
 }
 
 function render(){

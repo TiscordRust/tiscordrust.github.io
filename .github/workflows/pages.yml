@@ -29,7 +29,9 @@ jobs:
         run: |
           curl -fsSL --retry 2 https://github.com/TiscordRust/client/releases/latest -o /dev/null
           curl -fsSL --retry 2 https://github.com/TiscordRust/docs/blob/main/NODE_ARCHITECTURE.md -o /dev/null
-          curl -fsSL --retry 2 https://raw.githubusercontent.com/TiscordRust/server/main/install.sh -o /dev/null
+          for repo in deploy media-node; do
+            curl -fsSL --retry 2 "https://raw.githubusercontent.com/TiscordRust/$repo/main/install.sh" -o /dev/null
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
