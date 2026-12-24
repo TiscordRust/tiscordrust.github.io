@@ -6,10 +6,20 @@ const escapeText = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replace
 const icons = {
   search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
   arrow:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
+  back:'<path d="M20 12H4m7-7-7 7 7 7"/>',
   download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
   server:'<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h2M7 17.5h2"/>',
+  servers:'<rect x="2" y="3" width="9" height="7" rx="2"/><rect x="13" y="3" width="9" height="7" rx="2"/><rect x="7.5" y="14" width="9" height="7" rx="2"/><path d="M6.5 10v2.5A1.5 1.5 0 0 0 8 14h8a1.5 1.5 0 0 0 1.5-1.5V10"/>',
   copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H3V3h13v2"/>',
-  globe:'<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/>'
+  check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  globe:'<circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/>',
+  mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/>',
+  radar:'<circle cx="12" cy="12" r="9"/><path d="M12 12 17 7M7.5 16.5a6.5 6.5 0 0 1 0-9"/>',
+  bolt:'<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
+  window:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
+  split:'<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/><path d="M10 12h4"/>',
+  restart:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/>',
+  shield:'<path d="M12 3 4 6.5v5.5c0 4.8 3.4 8.2 8 9 4.6-.8 8-4.2 8-9V6.5L12 3z"/><path d="m9 12 2 2 4-4"/>'
 }
 const icon = name => `<svg class="${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`
 let lang, page, docs
@@ -40,29 +50,319 @@ function home(){
   <section class="library"><h2>${t('راهنماها','Guides')}</h2><nav>${guideLinks()}</nav></section>`
 }
 
-function host(){
-  const questions = [
-    [t('چند ماشین داری؟','How many machines?'),t('یکی','One'),t('دو یا بیشتر','Two or more')],
-    [t('وب کجا اجرا شود؟','Where should the web app run?'),t('کنار سرور اصلی','On the main server'),t('روی میزبان جدا','Separate host')],
-    [t('در چند کشور نود مدیا می‌خواهی؟','Media nodes in how many countries?'),t('یک کشور','One country'),t('چند کشور','Several countries')]
+const wizardState = { step: 0, iran: null, voice: null, web: null, hosts: null, dir: 'next' }
+
+function wizardSteps(){
+  const steps = [
+    {
+      key: 'iran',
+      short: t('مکان سرور', 'Location'),
+      q: t('سرور اصلی کجاست؟', 'Where is your main server?'),
+      hint: t('اگر داخل ایران است، نصاب سریع‌ترین میرور اوبونتو و داکر را خودکار پیدا می‌کند.', 'If it is in Iran, the installer automatically benchmarks the fastest Ubuntu & Docker mirrors.'),
+      options: [
+        {
+          value: 'yes',
+          icon: 'bolt',
+          badge: t('میرور خودکار', 'Auto mirrors'),
+          title: t('داخل ایران', 'Inside Iran'),
+          desc: t('انتخاب خودکار بهترین میرور Ubuntu و Docker Hub با TISCORD_IRAN=1', 'Auto-select fastest Ubuntu & Docker Hub mirrors with TISCORD_IRAN=1')
+        },
+        {
+          value: 'no',
+          icon: 'globe',
+          title: t('خارج از ایران', 'Outside Iran'),
+          desc: t('نصب استاندارد مستقیم از مخازن اصلی اوبونتو و داکر هاب', 'Direct standard installation from Ubuntu archives & Docker Hub')
+        }
+      ]
+    },
+    {
+      key: 'voice',
+      short: t('سرورهای صوتی', 'Voice nodes'),
+      q: t('چند سرور صوتی (LiveKit) می‌خواهی؟', 'How many voice (LiveKit) servers do you need?'),
+      hint: t('برای اکثر تیم‌ها یک سرور صوتی کافی است؛ برای چند کشور یا پینگ پایین‌تر، چند نود انتخاب کن.', 'One voice server fits most communities. Choose multiple nodes to pin channels to different regions.'),
+      options: [
+        {
+          value: 'one',
+          icon: 'mic',
+          badge: t('ساده‌ترین', 'Simplest'),
+          title: t('یک سرور صوتی', 'One voice server'),
+          desc: t('تمام تماس‌ها، دوربین و اشتراک صفحه از یک نود می‌گذرند', 'All calls, camera and screen sharing run on one media node')
+        },
+        {
+          value: 'multi',
+          icon: 'servers',
+          badge: t('چند ریجن', 'Multi-region'),
+          title: t('چند سرور صوتی', 'Multiple voice servers'),
+          desc: t('نودهای مستقل در چند کشور و اتصال هر کانال به نود نزدیک‌تر', 'Dedicated nodes in several regions with per-channel routing')
+        }
+      ]
+    },
+    {
+      key: 'web',
+      short: t('میزبانی وب', 'Web app'),
+      q: t('نسخهٔ وب کجا اجرا شود؟', 'Where should the web app run?'),
+      hint: t('می‌توانی وب را کنار API روی همان دامنه نگه داری یا روی یک دامنه/سرور مستقل منتشر کنی.', 'Keep the web app on the main server or host it separately on its own domain with the same accounts.'),
+      options: [
+        {
+          value: 'bundled',
+          icon: 'window',
+          badge: t('پیشنهادی', 'Recommended'),
+          title: t('کنار سرور اصلی', 'On the main server'),
+          desc: t('API، دیتابیس و نسخهٔ وب روی یک دامنه و یک ماشین', 'API, database and browser app together on one domain')
+        },
+        {
+          value: 'separate',
+          icon: 'split',
+          title: t('روی سرور جداگانه', 'Separate web host'),
+          desc: t('دامنهٔ وب مستقل (مثلاً app.example.org) متصل به همان API', 'Standalone web domain pointing to the same Core API')
+        }
+      ]
+    }
   ]
-  return `<h1>${t('انتخاب روش نصب','Plan your setup')}</h1><form id="finder">${questions.map(([q,...answers],i)=>
-    `<fieldset><legend>${q}</legend>${answers.map((a,j)=>`<label><input type="radio" name="q${i}" value="${j}" ${j?'':'checked'}>${a}</label>`).join('')}</fieldset>`).join('')}</form><section id="answer" aria-live="polite"></section>`
+  if (wizardState.voice === 'one' && wizardState.web === 'bundled') {
+    steps.push({
+      key: 'hosts',
+      short: t('تعداد سرور', 'Machines'),
+      q: t('همه‌چیز روی یک سرور باشد؟', 'Put everything on one machine?'),
+      hint: t('اگر یک VPS داری، EZ Mode همه‌چیز را یکجا با یک دستور بالا می‌آورد.', 'With one VPS, EZ Mode sets up chat, web, voice and HTTPS in a single command.'),
+      options: [
+        {
+          value: 'one',
+          icon: 'server',
+          badge: t('یک فرمان', 'One command'),
+          title: t('همه‌چیز روی یک سرور', 'All-in-one (EZ Mode)'),
+          desc: t('چت، وب، LiveKit و HTTPS روی همین ماشین', 'Chat, web, LiveKit and HTTPS on a single host')
+        },
+        {
+          value: 'split-voice',
+          icon: 'radar',
+          title: t('ویس روی سرور جدا', 'Dedicated voice host'),
+          desc: t('چت و وب روی سرور اصلی، LiveKit روی یک ماشین دیگر', 'Core and web on host 1, LiveKit on a second machine')
+        }
+      ]
+    })
+  }
+  return steps
 }
 
-function recommend(){
-  const [many,split,global] = Array.from(new FormData($('#finder')).values(),Number)
-  const target=split?'split':many?'external':'install'
-  const setup=split
-    ? t('ابتدا Core را با وب محلی خاموش نصب کن. سپس روی میزبان دوم Web را انتخاب کن.','Install Core with local web disabled, then choose Web on a second machine.')
-    : many ? t('وب و Core را روی ماشین اول و LiveKit را روی ماشین دوم نصب کن.','Run web and Core on the first machine, then install LiveKit on the second.')
-    : t('با EZ Mode وب، سرور اصلی و مدیا را روی یک ماشین اجرا کن.','Choose EZ Mode to run web, Core and media on one machine.')
-  const extra=global?t('برای هر کشور اضافه یک نود مدیا ثبت کن و کانال را به آن وصل کن.','Register a media node for each additional country and assign channels to it.'):''
-  const warning=!many&&(global||split)?t('با یک ماشین از نصب آسان شروع کن. برای این ترکیب به میزبان اضافی نیاز داری.','Start with EZ Mode on one machine. This layout requires additional hosts.'):''
-  $('#answer').innerHTML = `<h2>${t('مسیر نصب','Installation path')}</h2>
-  <div class="topology" dir="ltr"><b>${split?'Web → Core':many?'Web + Core':'EZ Mode'}</b><span>+</span><b>${global?'LiveKit × 2+':'LiveKit'}</b></div>
-  ${warning?'<p class="warning">'+warning+'</p>':''}
-  <p>${setup} ${extra}</p><div class="actions">${cta(target,docs[target].title)}${global?link('voice',docs.voice.title,'btn'):''}</div>`
+function host(){
+  return `<div class="wizard-head">
+    <h1>${t('انتخاب روش نصب','Plan your setup')}</h1>
+    <p>${t('به چند سؤال کوتاه پاسخ بده تا دقیق‌ترین دستور نصب برای سرور تو ساخته شود.','Answer a few quick questions to get the exact install command for your server.')}</p>
+  </div>
+  <section id="wizard" class="wizard" data-wizard aria-live="polite"></section>`
+}
+
+function wizardResult(){
+  const inIran = wizardState.iran === 'yes'
+  const multi = wizardState.voice === 'multi'
+  const separateWeb = wizardState.web === 'separate'
+  const splitVoice = !multi && !separateWeb && wizardState.hosts === 'split-voice'
+  const isEz = !multi && !separateWeb && !splitVoice
+  const iranEnv = inIran ? 'TISCORD_IRAN=1 ' : ''
+  const baseUrl = 'https://raw.githubusercontent.com/TiscordRust/deploy/main/install.sh'
+
+  let target, title, summary, nodes, commands, ports
+  if (isEz) {
+    target = 'install'
+    title = t('نصب آسان همه‌کاره (EZ Mode)', 'All-in-one EZ Mode')
+    summary = t('وب، API، دیتابیس، LiveKit و HTTPS همگی با یک فرمان روی یک سرور نصب می‌شوند.', 'Web, API, database, LiveKit and HTTPS are all installed together on one host.')
+    nodes = [
+      { label: 'EZ Mode', sub: t('API + Web + LiveKit', 'API + Web + LiveKit'), tone: 'primary' },
+      ...(inIran ? [{ label: t('میرور ایران', 'IR mirrors'), sub: t('Ubuntu + Docker', 'Ubuntu + Docker'), tone: 'accent' }] : [])
+    ]
+    commands = [
+      {
+        label: t('اجرا روی سرور اصلی', 'Run on your server'),
+        code: `curl -fsSL ${baseUrl} | sudo ${iranEnv}bash`
+      }
+    ]
+    ports = 'TCP 80, 443, 7881 · UDP 3478, 40000–40999, 50000–50100'
+  } else if (separateWeb) {
+    target = 'split'
+    const localVoice = multi ? 0 : 1
+    title = multi
+      ? t('وب مستقل + هسته + چند نود صوتی', 'Separate web + Core + multi-region voice')
+      : t('وب مستقل + سرور اصلی', 'Separate web + Core API')
+    summary = multi
+      ? t('API، وب و هر نود صوتی را روی ماشین‌های جدا اجرا کن و هر کانال را به نود نزدیک‌تر وصل کن.', 'Run Core, web and each voice node on separate hosts, then route channels to the nearest region.')
+      : t('API و LiveKit روی سرور اصلی و نسخهٔ وب روی یک میزبان جداگانه اجرا می‌شوند.', 'Core and LiveKit run on the main host while the web bundle lives on its own domain.')
+    nodes = [
+      { label: 'Web', sub: t('میزبان جدا', 'Separate host'), tone: 'default' },
+      { label: 'Core API', sub: localVoice ? t('API + LiveKit', 'API + LiveKit') : t('API + DB', 'API + DB'), tone: 'primary' },
+      ...(multi ? [{ label: 'LiveKit × 2+', sub: t('چند کشور', 'Multiple regions'), tone: 'accent' }] : [])
+    ]
+    commands = [
+      {
+        label: t('سرور ۱ · هسته (Core API)', 'Host 1 · Core API'),
+        code: `curl -fsSL ${baseUrl} | sudo ${iranEnv}TISCORD_MODE=core TISCORD_LOCAL_WEB=0 TISCORD_LOCAL_VOICE=${localVoice} bash`
+      },
+      {
+        label: t('سرور ۲ · وب مستقل (Web)', 'Host 2 · Separate Web'),
+        code: `curl -fsSL ${baseUrl} | sudo TISCORD_MODE=web bash`
+      },
+      ...(multi ? [{
+        label: t('سرور ۳+ · نود صوتی (به ازای هر کشور تکرار کن)', 'Host 3+ · Voice node (repeat per region)'),
+        code: `curl -fsSL ${baseUrl} | sudo TISCORD_MODE=voice bash`
+      }] : [])
+    ]
+    ports = 'TCP 80, 443 · LiveKit: TCP 7881, UDP 3478, 40000–40999, 50000–50100'
+  } else {
+    target = multi ? 'voice' : 'external'
+    title = multi
+      ? t('هسته و وب + چند نود صوتی منطقه‌ای', 'Core & Web + Multi-region voice')
+      : t('هسته و وب + سرور صوتی جدا', 'Core & Web + Dedicated voice host')
+    summary = multi
+      ? t('چت و وب روی سرور اصلی می‌ماند و برای هر کشور یا منطقه یک نود LiveKit مستقل ثبت می‌کنی.', 'Keep chat and web on the main host and register a dedicated LiveKit node per country or region.')
+      : t('چت و وب روی سرور اول و سرور صوتی LiveKit روی سرور دوم نصب می‌شوند.', 'Install Core and web on the first machine and a dedicated LiveKit node on the second.')
+    nodes = [
+      { label: 'Core + Web', sub: t('سرور اصلی', 'Main host'), tone: 'primary' },
+      { label: multi ? 'LiveKit × 2+' : 'LiveKit', sub: multi ? t('چند کشور', 'Multiple regions') : t('سرور جدا', 'Dedicated host'), tone: 'accent' }
+    ]
+    commands = [
+      {
+        label: t('سرور ۱ · هسته و وب', 'Host 1 · Core & Web'),
+        code: `curl -fsSL ${baseUrl} | sudo ${iranEnv}TISCORD_MODE=core TISCORD_LOCAL_WEB=1 TISCORD_LOCAL_VOICE=0 bash`
+      },
+      {
+        label: multi ? t('سرور ۲+ · نود صوتی (برای هر منطقه تکرار کن)', 'Host 2+ · Voice node (repeat per region)') : t('سرور ۲ · نود صوتی', 'Host 2 · Voice node'),
+        code: `curl -fsSL ${baseUrl} | sudo TISCORD_MODE=voice bash`
+      }
+    ]
+    ports = 'Main: TCP 80, 443 · Voice: TCP 80, 443, 7881 · UDP 3478, 40000–40999, 50000–50100'
+  }
+
+  const chips = [
+    [0, inIran ? t('داخل ایران', 'Inside Iran') : t('خارج از ایران', 'Outside Iran')],
+    [1, multi ? t('چند سرور صوتی', 'Multi voice') : t('یک سرور صوتی', 'One voice')],
+    [2, separateWeb ? t('وب جدا', 'Separate web') : t('وب روی سرور اصلی', 'Bundled web')],
+    ...(isEz || splitVoice ? [[3, splitVoice ? t('ویس جدا', 'Separate voice') : t('یک ماشین', 'One machine')]] : [])
+  ]
+
+  const animClass = wizardState.dir === 'prev' ? 'enter-prev' : 'enter-next'
+  return `<div class="wizard-progress">
+      <div class="progress-track"><span style="width:100%"></span></div>
+      <div class="progress-meta"><span>${icon('check')} ${t('آمادهٔ نصب', 'Ready to install')}</span>
+      <button type="button" class="link-btn" data-reset>${icon('restart')}${t('شروع مجدد', 'Start over')}</button></div>
+    </div>
+    <div class="wizard-stage wizard-result ${animClass}">
+      <div class="summary-chips">${chips.map(([idx, label]) =>
+        `<button type="button" class="chip" data-jump="${idx}">${escapeText(label)} <span aria-hidden="true">✎</span></button>`).join('')}</div>
+      <h2>${escapeText(title)}</h2>
+      <p class="result-desc">${escapeText(summary)}</p>
+      <div class="topology" dir="ltr">${nodes.map((n, i) =>
+        `${i ? `<span class="topo-link">${n.tone === 'accent' && nodes.length === 2 && inIran && isEz ? '+' : icon('arrow')}</span>` : ''}<div class="topo-node ${n.tone}"><b>${escapeText(n.label)}</b><small>${escapeText(n.sub)}</small></div>`).join('')}</div>
+      <div class="cmd-list">${commands.map(c =>
+        `<div class="cmd-block"><div class="cmd-label">${escapeText(c.label)}</div>
+        <div class="command"><button type="button">${icon('copy')}${t('کپی', 'Copy')}</button><pre dir="ltr"><code>${escapeText(c.code)}</code></pre></div></div>`).join('')}</div>
+      ${inIran ? `<p class="iran-note">${icon('bolt')}<span>${t('حالت ایران فعال است: اسکریپت به‌صورت خودکار سریع‌ترین میرور اوبونتو و داکر هاب را انتخاب می‌کند. اگر هر کدام از نودهای صوتی هم داخل ایران هستند، همان متغیر TISCORD_IRAN=1 را قبل از bash اضافه کن.', 'Iran mode enabled: the installer benchmarks and selects the fastest Ubuntu & Docker Hub mirrors automatically. Add TISCORD_IRAN=1 before bash on any voice node located in Iran too.')}</span></p>` : ''}
+      <div class="ports-bar">${icon('shield')}<span>${t('پورت‌های موردنیاز:', 'Required ports:')}</span><code dir="ltr">${ports}</code></div>
+      <div class="actions wizard-actions">
+        ${cta(target, docs[target].title)}
+        ${multi && target !== 'voice' ? link('voice', docs.voice.title, 'btn') : ''}
+        <button type="button" class="btn" data-back>${icon('back')}${t('تغییر آخرین انتخاب', 'Back')}</button>
+      </div>
+    </div>`
+}
+
+function renderWizard(){
+  const box = $('#wizard')
+  if (!box) return
+  const steps = wizardSteps()
+  if (wizardState.step >= steps.length) {
+    box.innerHTML = wizardResult()
+    return
+  }
+  const current = steps[wizardState.step]
+  const total = steps.length
+  const pct = Math.round(((wizardState.step) / total) * 100)
+  const animClass = wizardState.dir === 'prev' ? 'enter-prev' : 'enter-next'
+
+  box.innerHTML = `<div class="wizard-progress">
+      <div class="step-pills">${steps.map((s, i) => {
+        const cls = i < wizardState.step ? 'done' : i === wizardState.step ? 'current' : ''
+        const disabled = i > wizardState.step ? 'disabled' : ''
+        return `<button type="button" class="step-pill ${cls}" data-jump="${i}" ${disabled}><span>${i < wizardState.step ? icon('check') : i + 1}</span><b>${escapeText(s.short)}</b></button>`
+      }).join('')}</div>
+      <div class="progress-track"><span style="width:${Math.max(10, pct)}%"></span></div>
+    </div>
+    <div class="wizard-stage ${animClass}" data-step="${current.key}">
+      <div class="stage-meta">${t('مرحله', 'Step')} ${wizardState.step + 1} ${t('از', 'of')} ${total}</div>
+      <h2>${escapeText(current.q)}</h2>
+      <p class="stage-hint">${escapeText(current.hint)}</p>
+      <div class="choice-grid">${current.options.map((opt, idx) => {
+        const selected = wizardState[current.key] === opt.value
+        return `<button type="button" class="choice-card ${selected ? 'selected' : ''}" data-key="${current.key}" data-value="${opt.value}" aria-pressed="${selected}" style="--i:${idx}">
+          <span class="choice-icon">${icon(opt.icon)}</span>
+          <span class="choice-body">
+            <span class="choice-top"><strong>${escapeText(opt.title)}</strong>${opt.badge ? `<em class="choice-badge">${escapeText(opt.badge)}</em>` : ''}</span>
+            <span class="choice-desc">${escapeText(opt.desc)}</span>
+          </span>
+          <span class="choice-go">${icon('arrow')}</span>
+        </button>`
+      }).join('')}</div>
+      <div class="wizard-nav">
+        ${wizardState.step > 0
+          ? `<button type="button" class="link-btn" data-back>${icon('back')}${t('مرحله قبل', 'Back')}</button>`
+          : '<span></span>'}
+        <button type="button" class="link-btn muted" data-reset>${icon('restart')}${t('شروع مجدد', 'Reset')}</button>
+      </div>
+    </div>`
+}
+
+let wizardTimer = null
+function bindWizard(){
+  const box = $('#wizard')
+  if (!box) return
+  box.onclick = e => {
+    const choice = e.target.closest('.choice-card')
+    if (choice) {
+      const { key, value } = choice.dataset
+      wizardState[key] = value
+      if (key === 'voice' || key === 'web') {
+        if (wizardState.voice !== 'one' || wizardState.web !== 'bundled') wizardState.hosts = null
+      }
+      box.querySelectorAll('.choice-card').forEach(el => {
+        const isSel = el === choice
+        el.classList.toggle('selected', isSel)
+        el.setAttribute('aria-pressed', String(isSel))
+      })
+      clearTimeout(wizardTimer)
+      wizardTimer = setTimeout(() => {
+        wizardState.dir = 'next'
+        wizardState.step += 1
+        renderWizard()
+      }, 170)
+      return
+    }
+    const jump = e.target.closest('[data-jump]')
+    if (jump && !jump.disabled) {
+      clearTimeout(wizardTimer)
+      const target = Number(jump.dataset.jump)
+      wizardState.dir = target < wizardState.step ? 'prev' : 'next'
+      wizardState.step = target
+      renderWizard()
+      return
+    }
+    if (e.target.closest('[data-back]')) {
+      clearTimeout(wizardTimer)
+      const steps = wizardSteps()
+      wizardState.dir = 'prev'
+      wizardState.step = Math.max(0, Math.min(wizardState.step - 1, steps.length - 1))
+      renderWizard()
+      return
+    }
+    if (e.target.closest('[data-reset]')) {
+      clearTimeout(wizardTimer)
+      wizardState.step = 0
+      wizardState.iran = null
+      wizardState.voice = null
+      wizardState.web = null
+      wizardState.hosts = null
+      wizardState.dir = 'prev'
+      renderWizard()
+    }
+  }
 }
 
 function illustration(i){
@@ -109,7 +409,7 @@ function render(){
     <a class="locale" href="#/${t('en','fa')}/${page}">${icon('globe')}${t('EN','فارسی')}</a></nav>`
   $('main').innerHTML=page==='home'?home():`<div class="layout"><aside>${link('host',t('انتخاب روش نصب','Plan your setup'),page==='host'?'active':'')}${guideLinks()}</aside><article>${page==='host'?host():guide()}</article></div>`
   $('footer').innerHTML=link('home',brand,'brand')+`<a href="${org}/docs">Docs ↗</a><a href="${org}">GitHub ↗</a>`
-  if(page==='host'){recommend(); $('#finder').onchange=recommend}
+  if(page==='host'){renderWizard(); bindWizard()}
   $('#search').onclick=search
   $('dialog').close()
   window.scrollTo(0,0)
@@ -143,7 +443,7 @@ $('main').onclick=async e=>{
   const code=button.nextElementSibling
   try {
     await navigator.clipboard.writeText(code.textContent)
-    button.textContent=t('کپی شد','Copied')
+    button.innerHTML=icon('check')+t('کپی شد','Copied')
   }catch{
     window.getSelection().selectAllChildren(code)
     button.textContent=t('دستی کپی کن','Copy manually')

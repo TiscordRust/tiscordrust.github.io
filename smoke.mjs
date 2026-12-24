@@ -25,7 +25,7 @@ try{
       await page.setViewportSize({width,height:850})
       for(const path of ['home','join','host','install','split','external','voice','move','music','care']){
         await page.goto(base+'/#/'+lang+'/'+path)
-        await page.waitForFunction(path=>document.querySelector(path==='home'?'.hero':path==='host'?'#finder':'article h1') && location.hash.endsWith(path),path)
+        await page.waitForFunction(path=>document.querySelector(path==='home'?'.hero':path==='host'?'#wizard':'article h1') && location.hash.endsWith(path),path)
         await page.evaluate(()=>document.fonts.ready)
         assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),lang+width+path)
         if(path==='home')await page.screenshot({path:'node_modules/'+lang+width+'.png'})
@@ -41,11 +41,53 @@ try{
           await img.evaluate(el=>el.decode())
         }
         if(path==='host'){
-          for(let n=0;n<8;n++){
-            for(let i=0;i<3;i++)await page.check('input[name=q'+i+'][value="'+((n>>i)&1)+'"]')
-            assert.equal(await page.locator('#answer a').count(),n&4?2:1)
-            assert.equal(await page.locator('#answer a').first().getAttribute('href'),'#/'+lang+'/'+(n&2?'split':n&1?'external':'install'))
+          // Test Iran + single voice + bundled web + all-in-one (EZ Mode)
+          await page.click('[data-reset]')
+          await page.waitForSelector('[data-key="iran"][data-value="yes"]')
+          await page.click('[data-key="iran"][data-value="yes"]')
+          await page.waitForSelector('[data-key="voice"][data-value="one"]')
+          await page.click('[data-key="voice"][data-value="one"]')
+          await page.waitForSelector('[data-key="web"][data-value="bundled"]')
+          await page.click('[data-key="web"][data-value="bundled"]')
+          await page.waitForSelector('[data-key="hosts"][data-value="one"]')
+          await page.click('[data-key="hosts"][data-value="one"]')
+          await page.waitForSelector('.wizard-result')
+          const ezCmd = await page.locator('.wizard-result code').first().textContent()
+          assert(ezCmd.includes('TISCORD_IRAN=1'), 'Expected TISCORD_IRAN=1 in EZ command')
+          assert(await page.locator('.wizard-result .actions a').first().getAttribute('href') === '#/'+lang+'/install')
+          if(width===1280) {
+            await page.waitForTimeout(450)
+            await page.screenshot({path:'node_modules/wizard-result-'+lang+'.png', fullPage:true})
           }
+          // Test jump back to voice -> multi-region skips hosts step
+          await page.click('.summary-chips [data-jump="1"]')
+          await page.waitForSelector('[data-key="voice"][data-value="multi"]')
+          if(width===1280 && lang==='fa') {
+            await page.waitForTimeout(450)
+            await page.screenshot({path:'node_modules/wizard-voice-fa.png', fullPage:true})
+          }
+          await page.click('[data-key="voice"][data-value="multi"]')
+          await page.waitForSelector('[data-key="web"][data-value="separate"]')
+          await page.click('[data-key="web"][data-value="separate"]')
+          await page.waitForSelector('.wizard-result')
+          assert.equal(await page.locator('.wizard-result .cmd-block').count(), 3)
+          assert.equal(await page.locator('.wizard-result .actions a').first().getAttribute('href'), '#/'+lang+'/split')
+          if(width===1280 && lang==='fa') {
+            await page.waitForTimeout(450)
+            await page.screenshot({path:'node_modules/wizard-multi-fa.png', fullPage:true})
+          }
+          // Reset back to step 0 for clean state
+          await page.click('[data-reset]')
+          await page.waitForSelector('[data-key="iran"][data-value="yes"]')
+          if(width===1280) {
+            await page.waitForTimeout(450)
+            await page.screenshot({path:'node_modules/wizard-step1-'+lang+'.png', fullPage:true})
+          }
+          if(width===390 && lang==='fa') {
+            await page.waitForTimeout(450)
+            await page.screenshot({path:'node_modules/wizard-step1-fa-mobile.png', fullPage:true})
+          }
+          assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), lang+width+'wizard')
         }
         if(path==='install'){
           await page.locator('.command button').first().click()
