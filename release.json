@@ -1,0 +1,38 @@
+{
+  "tag_name": "client-v0.5.6",
+  "assets": [
+    {
+      "name": "SHA256SUMS"
+    },
+    {
+      "name": "Tiscord-0.5.6-1.aarch64.rpm"
+    },
+    {
+      "name": "Tiscord-0.5.6-1.x86_64.rpm"
+    },
+    {
+      "name": "Tiscord_0.5.6_aarch64.AppImage"
+    },
+    {
+      "name": "Tiscord_0.5.6_aarch64.dmg"
+    },
+    {
+      "name": "Tiscord_0.5.6_amd64.AppImage"
+    },
+    {
+      "name": "Tiscord_0.5.6_amd64.deb"
+    },
+    {
+      "name": "Tiscord_0.5.6_arm64-setup.exe"
+    },
+    {
+      "name": "Tiscord_0.5.6_arm64.deb"
+    },
+    {
+      "name": "Tiscord_0.5.6_x64-setup.exe"
+    },
+    {
+      "name": "Tiscord_0.5.6_x64_en-US.msi"
+    }
+  ]
+}

@@ -21,7 +21,7 @@ for (const id of ['join','install','split','external','voice','move','care','mus
   assert.deepEqual(data.en[id].steps.map(s=>s.code),data.fa[id].steps.map(s=>s.code))
 }
 mkdirSync('_site',{recursive:true})
-for (const file of ['index.html','app.js','style.css','server.svg','logo.png','inter-latin-wght-normal.woff2','vazirmatn-arabic-wght-normal.woff2','inter-LICENSE.txt','vazirmatn-LICENSE.txt']) {
+for (const file of ['index.html','app.js','downloads.js','style.css','server.svg','logo.png','inter-latin-wght-normal.woff2','vazirmatn-arabic-wght-normal.woff2','inter-LICENSE.txt','vazirmatn-LICENSE.txt']) {
   copyFileSync(join('public',file),join('_site',file))
 }
 copyFileSync(join(source,'screenshots/dark-workspace.png'),'_site/workspace.png')
@@ -30,3 +30,6 @@ for(const image of ['music-console','media-region','channel-routing','settings-v
 }
 write('_site/guides.js','const guides = '+JSON.stringify(data)+';\n')
 console.log('Validated sixteen guides')
+const {tag_name, assets} = JSON.parse(read('release.json','utf8'))
+const snapshot = {tag_name, assets:assets.map(({name})=>({name}))}
+write('_site/release.js','const releaseSnapshot = '+JSON.stringify(snapshot)+';\n')

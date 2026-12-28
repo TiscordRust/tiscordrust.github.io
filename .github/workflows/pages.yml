@@ -24,7 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --check public/app.js && node build.mjs content
+      - name: Refresh offline download list
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/TiscordRust/client/releases/latest > release.json
+      - run: node --check public/downloads.js && node --check public/app.js && node build.mjs content
       - name: Check release and guide links
         run: |
           curl -fsSL --retry 2 https://github.com/TiscordRust/client/releases/latest -o /dev/null

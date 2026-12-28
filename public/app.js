@@ -4,6 +4,8 @@ const release = org+'/client/releases/latest'
 const source = org+'/docs/blob/main/site/'
 const escapeText = s => s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const icons = {
+  laptop:'<rect x="4" y="4" width="16" height="13" rx="2"/><path d="M2 20h20"/>',
+  terminal:'<rect x="2" y="3" width="20" height="18" rx="3"/><path d="m6 8 4 4-4 4m7 0h5"/>',
   search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
   arrow:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
   back:'<path d="M20 12H4m7-7-7 7 7 7"/>',
@@ -232,6 +234,8 @@ function wizardResult(){
     ports = 'Main: TCP 80, 443 · Voice: TCP 80, 443, 7881 · UDP 3478, 40000–40999, 50000–50100'
   }
 
+  const withMusic = wizardState.music === true
+  if (withMusic) commands[0].code = commands[0].code.replace('sudo ', 'sudo TISCORD_MUSIC=1 ')
   const chips = [
     [0, inIran ? t('داخل ایران', 'Inside Iran') : t('خارج از ایران', 'Outside Iran')],
     [1, multi ? t('چند سرور صوتی', 'Multi voice') : t('یک سرور صوتی', 'One voice')],
@@ -252,6 +256,9 @@ function wizardResult(){
       <p class="result-desc">${escapeText(summary)}</p>
       <div class="topology" dir="ltr">${nodes.map((n, i) =>
         `${i ? `<span class="topo-link">${n.tone === 'accent' && nodes.length === 2 && inIran && isEz ? '+' : icon('arrow')}</span>` : ''}<div class="topo-node ${n.tone}"><b>${escapeText(n.label)}</b><small>${escapeText(n.sub)}</small></div>`).join('')}</div>
+      <label class="music-option"><input type="checkbox" data-music ${withMusic?'checked':''}>
+        ${t('ربات موسیقی را روی سرور اصلی نصب کن','Install the music bot on the Core host')}</label>
+      ${withMusic?`<p>${t('پس از ساخت حساب ربات و انتخاب Link music only، این دستور را در ترمینال خصوصی سرور اصلی اجرا کن.','After creating a bot and choosing Link music only, run this privately on the Core host.')} <code dir="ltr">sudo /opt/tiscord-deploy/manage music-link</code> ${link('music',docs.music.title)}</p>`:''}
       <div class="cmd-list">${commands.map(c =>
         `<div class="cmd-block"><div class="cmd-label">${escapeText(c.label)}</div>
         <div class="command"><button type="button">${icon('copy')}${t('کپی', 'Copy')}</button><pre dir="ltr"><code>${escapeText(c.code)}</code></pre></div></div>`).join('')}</div>
@@ -314,6 +321,12 @@ let wizardTimer = null
 function bindWizard(){
   const box = $('#wizard')
   if (!box) return
+  box.onchange = e => {
+    if (!e.target.matches('[data-music]')) return
+    wizardState.music = e.target.checked
+    renderWizard()
+    box.querySelector('[data-music]').focus({preventScroll:true})
+  }
   box.onclick = e => {
     const choice = e.target.closest('.choice-card')
     if (choice) {
@@ -355,6 +368,7 @@ function bindWizard(){
     if (e.target.closest('[data-reset]')) {
       clearTimeout(wizardTimer)
       wizardState.step = 0
+      wizardState.music = false
       wizardState.iran = null
       wizardState.voice = null
       wizardState.web = null
@@ -382,8 +396,7 @@ function guide(){
   const g=docs[page]
   return `<h1>${escapeText(g.title)}</h1>
     <p class="meta"><a href="${source}${page}.${lang}.md">${t('مرور در گیت‌هاب','Read on GitHub')} ↗</a> · ${g.steps.length} ${t('مرحله','steps')}</p>
-    <div class="map" dir="ltr">${escapeText(g.map)}</div>
-    ${page==='join'?`<a class="btn primary" href="${release}">${icon('download')}${t('دانلود برای','Download for')} Windows · macOS · Linux</a>`:''}
+    ${page==='join'?`<div id="downloads" aria-live="polite"><a class="btn primary" href="${release}">${icon('download')}${t('دانلود از گیت‌هاب','Download on GitHub')}</a></div>`:`<div class="map" dir="ltr">${escapeText(g.map)}</div>`}
     ${g.steps.map(({heading,body,code},i)=>`<section><h2><span>${i+1}</span>${escapeText(heading)}</h2>
       <p>${escapeText(body)}</p>${code?`<div class="command"><button>${icon('copy')}${t('کپی','Copy')}</button><pre dir="ltr"><code>${escapeText(code)}</code></pre></div>`:''}${illustration(i)}</section>`).join('')}
     <details class="tested"><summary>${t('نسخه‌ها و دامنهٔ آزمایش','Versions and verification')}</summary>
@@ -410,6 +423,7 @@ function render(){
   $('main').innerHTML=page==='home'?home():`<div class="layout"><aside>${link('host',t('انتخاب روش نصب','Plan your setup'),page==='host'?'active':'')}${guideLinks()}</aside><article>${page==='host'?host():guide()}</article></div>`
   $('footer').innerHTML=link('home',brand,'brand')+`<a href="${org}/docs">Docs ↗</a><a href="${org}">GitHub ↗</a>`
   if(page==='host'){renderWizard(); bindWizard()}
+  if(page==='join') showDownloads(location.hash.split('/')[3])
   $('#search').onclick=search
   $('dialog').close()
   window.scrollTo(0,0)
