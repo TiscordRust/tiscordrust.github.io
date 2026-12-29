@@ -21,6 +21,10 @@ for (const id of ['join','install','split','external','voice','move','care','mus
   assert.deepEqual(data.en[id].steps.map(s=>s.code),data.fa[id].steps.map(s=>s.code))
 }
 mkdirSync('_site',{recursive:true})
+mkdirSync('_site/mobile',{recursive:true})
+for (const name of ['privacy.html','support.html','rules.html','mobile.css']) {
+  copyFileSync(join('public','mobile',name),join('_site','mobile',name))
+}
 for (const file of ['index.html','app.js','downloads.js','style.css','server.svg','logo.png','inter-latin-wght-normal.woff2','vazirmatn-arabic-wght-normal.woff2','inter-LICENSE.txt','vazirmatn-LICENSE.txt']) {
   copyFileSync(join('public',file),join('_site',file))
 }

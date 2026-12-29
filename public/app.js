@@ -421,7 +421,7 @@ function render(){
     <button id="search" aria-label="${t('جست‌وجو','Search')}">${icon('search')}<span>${t('جست‌وجوی راهنما','Search guides')}</span><kbd>Ctrl K</kbd></button>
     <a class="locale" href="#/${t('en','fa')}/${page}">${icon('globe')}${t('EN','فارسی')}</a></nav>`
   $('main').innerHTML=page==='home'?home():`<div class="layout"><aside>${link('host',t('انتخاب روش نصب','Plan your setup'),page==='host'?'active':'')}${guideLinks()}</aside><article>${page==='host'?host():guide()}</article></div>`
-  $('footer').innerHTML=link('home',brand,'brand')+`<a href="${org}/docs">Docs ↗</a><a href="${org}">GitHub ↗</a>`
+  $('footer').innerHTML=link('home',brand,'brand')+`<a href="${org}/docs">Docs ↗</a><a href="${org}">GitHub ↗</a><a href="mobile/privacy.html#${lang}">${t('حریم خصوصی موبایل','Mobile privacy')}</a><a href="mobile/support.html#${lang}">${t('پشتیبانی','Support')}</a><a href="mobile/rules.html#${lang}">${t('قوانین','Rules')}</a>`
   if(page==='host'){renderWizard(); bindWizard()}
   if(page==='join') showDownloads(location.hash.split('/')[3])
   $('#search').onclick=search

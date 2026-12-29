@@ -36,7 +36,7 @@ p{color:var(--muted);overflow-wrap:anywhere}
 .library nav{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
 .library a,.map,#answer{background:white;border:1px solid var(--line);padding:24px;border-radius:16px}
 .library a:hover{border-color:var(--accent)}
-footer{border-top:1px solid var(--line);min-height:110px}
+footer{flex-wrap:wrap;border-top:1px solid var(--line);min-height:110px}
 footer .brand{margin-right:auto}
 [dir=rtl] footer .brand{margin-right:0;margin-left:auto}
 .layout{display:grid;grid-template-columns:240px minmax(0,760px);gap:6%;margin:60px 0 90px}
